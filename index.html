@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新しいステージ</title> 
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: white; 
+            overflow: hidden;
+            font-family: 'Arial', sans-serif; 
+            color: black;
+        }
+
+        /* --- Primera Pantalla: Clic Aquí (Estática) --- */
+        #initial-messages-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000; 
+            background-color: white;
+        }
+
+        #click-here-pattern {
+            display: grid;
+            grid-template-columns: auto auto auto;
+            grid-template-rows: auto auto auto;
+            gap: 20px; 
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 5;
+            pointer-events: none; 
+        }
+
+        #clickable-pattern {
+            pointer-events: auto; 
+            cursor: pointer;
+        }
+
+        .pattern-text {
+            color: black;
+            opacity: 0.9; 
+            font-size: 1.5em; 
+            font-weight: normal; 
+            white-space: nowrap;
+            pointer-events: auto; 
+        }
+        
+        #click-here-center-wrapper {
+            grid-column: 2;
+            grid-row: 2;
+            pointer-events: none; 
+            z-index: 10;
+        }
+
+        #click-here-center {
+            font-size: 3em; 
+            font-weight: bold;
+            color: black;
+            opacity: 1; 
+            white-space: nowrap;
+        }
+
+        /* --- Segunda Pantalla: Animación de Textos y Carrusel --- */
+        #second-screen-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            z-index: 10; 
+            overflow: hidden; 
+        }
+
+        /* Estilo para los textos animados */
+        .scrolling-text {
+            position: absolute; 
+            font-size: 2em; 
+            color: black;
+            opacity: 0; 
+            display: block; 
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 1; 
+        }
+        
+        /* Contenedor para las imágenes centrales (centrado dentro de second-screen-container) */
+        #image-carousel-container {
+            position: relative; 
+            width: 350px; 
+            height: 350px; 
+            overflow: hidden;
+            z-index: 100; 
+        }
+
+        #image-carousel-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; 
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transition: opacity 0.05s ease-in-out; 
+        }
+
+        #image-carousel-container img.active {
+            opacity: 1;
+        }
+
+        /* --- Media Queries (ADAPTACIONES PARA CELULAR) --- */
+        @media (max-width: 600px) {
+            
+            /* 1. Reduce el tamaño del carrusel */
+            #image-carousel-container {
+                width: 250px; 
+                height: 250px;
+            }
+            
+            /* 2. Reduce el texto animado (lo hace menos intrusivo) */
+            .scrolling-text {
+                font-size: 1.2em; 
+            }
+            
+            /* 3. Reduce el texto central de "CLICK HERE" */
+            #click-here-center {
+                font-size: 2em; 
+            }
+            
+            /* 4. Reduce los textos circundantes */
+            .pattern-text {
+                font-size: 0.8em; 
+            }
+            
+            /* 5. Reduce el espacio entre los textos */
+            #click-here-pattern {
+                gap: 10px; 
+            }
+        }
+
+        .audio-player {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="initial-messages-container">
+        <div id="clickable-pattern" onclick="startExperience()">
+            <div id="click-here-pattern">
+                <div class="pattern-text">FAITES UN CLIC ICI</div>
+                <div class="pattern-text">KLICKEN SIE HIER</div>
+                <div class="pattern-text">CLICCA QUI</div>
+                
+                <div class="pattern-text">ここをクリック</div>
+                <div id="click-here-center-wrapper">
+                    <div id="click-here-center">CLICK HERE</div>
+                </div>
+                <div class="pattern-text">НАЖМИТЕ ЗДЕСЬ</div>
+                
+                <div class="pattern-text">PULSÁ AQUÍ</div>
+                <div class="pattern-text">클릭하세요</div>
+                <div class="pattern-text">點擊這裡</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="second-screen-container">
+        <div id="image-carousel-container">
+        </div>
+    </div>
+
+    <div class="audio-player">
+        <audio id="background-audio" src="headlines.mp3" loop></audio>
+    </div>
+
+    <script>
+        // Texto japonés para la animación de fondo
+        const TEXTO_ANIMADO_CHINO = "新しいステージ"; 
+        const NUMERO_DE_TEXTOS_CHINOS = 100;
+        const VELOCIDAD_MAX_ANIMACION = 1.5;
+
+        // 🚨 LISTA DE ARCHIVOS CORREGIDA 🚨
+        const IMAGE_PATHS = [
+            'image-1.jpg', 
+            'image-3.jpg', 
+            'image-5.jpg', 
+            'image-7.jpg'
+        ];
+
+        let textosChinos = []; 
+        let currentImageIndex = 0;
+        let imageCarouselInterval;
+
+        function startExperience() {
+            var audio = document.getElementById('background-audio');
+            var initialMessagesContainer = document.getElementById('initial-messages-container');
+            var secondScreenContainer = document.getElementById('second-screen-container');
+            
+            // 1. OCULTAR PRIMERA PANTALLA
+            initialMessagesContainer.style.display = 'none';
+
+            // 2. MOSTRAR SEGUNDA PANTALLA INSTANTÁNEAMENTE
+            secondScreenContainer.style.display = 'flex';
+            
+            // 3. Hace visible la animación de los textos (instantáneo)
+            document.querySelectorAll('.scrolling-text').forEach(el => {
+                el.style.opacity = '0.15'; 
+            });
+
+            // 4. INICIAR AUDIO
+            audio.volume = 0.3;
+            audio.play().catch(error => {
+                console.error("ERROR DE AUDIO: El archivo 'headlines.mp3' debe existir y estar en la misma carpeta.", error);
+            });
+
+            // 5. INICIAR CARRUSEL
+            loadImagesIntoCarousel(); 
+            startImageCarousel(); 
+        }
+        
+        // --- LÓGICA DE LA ANIMACIÓN DE TEXTOS ---
+        function initializeTextsChinos() {
+            for (let i = 0; i < NUMERO_DE_TEXTOS_CHINOS; i++) {
+                let div = document.createElement('div');
+                div.className = 'scrolling-text';
+                div.textContent = TEXTO_ANIMADO_CHINO;
+                
+                document.body.appendChild(div);
+
+                textosChinos.push({
+                    element: div,
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    vx: (Math.random() - 0.5) * VELOCIDAD_MAX_ANIMACION,
+                    vy: (Math.random() - 0.5) * VELOCIDAD_MAX_ANIMACION
+                });
+            }
+        }
+
+        function animateTextsChinos() {
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+
+            textosChinos.forEach(t => {
+                t.x += t.vx;
+                t.y += t.vy;
+
+                // Loop
+                if (t.x > W) t.x = -t.element.offsetWidth;
+                if (t.x < -t.element.offsetWidth) t.x = W;
+                if (t.y > H) t.y = -t.element.offsetHeight;
+                if (t.y < -t.element.offsetHeight) t.y = H;
+
+                t.element.style.transform = `translate(${t.x}px, ${t.y}px)`;
+            });
+            requestAnimationFrame(animateTextsChinos);
+        }
+        
+        // Inicialización y comienzo de la animación (se ejecuta al final del DOM)
+        initializeTextsChinos();
+        animateTextsChinos();
+
+        // --- LÓGICA DEL CARRUSEL DE IMÁGENES ---
+        function loadImagesIntoCarousel() {
+            const container = document.getElementById('image-carousel-container');
+            container.innerHTML = ''; 
+            
+            IMAGE_PATHS.forEach((path, index) => {
+                const img = document.createElement('img');
+                img.src = path;
+                img.alt = `Image ${index + 1}`;
+                img.id = `carousel-image-${index}`;
+                // Si la imagen no carga, se mostrará este error en la consola
+                img.onerror = () => { console.error(`ERROR DE IMAGEN: No se pudo cargar el archivo: ${path}. Verifica que el nombre sea EXACTAMENTE 'image-1.jpg', 'image-3.jpg', 'image-5.jpg', o 'image-7.jpg'.`); }; 
+                container.appendChild(img);
+            });
+        }
+
+        function startImageCarousel() {
+            const images = document.querySelectorAll('#image-carousel-container img');
+            if (images.length === 0) {
+                console.warn("No hay imágenes cargadas para el carrusel.");
+                return;
+            }
+            images[currentImageIndex].classList.add('active');
+            
+            if (imageCarouselInterval) clearInterval(imageCarouselInterval); 
+            imageCarouselInterval = setInterval(() => {
+                images[currentImageIndex].classList.remove('active');
+                currentImageIndex = (currentImageIndex + 1) % images.length;
+                images[currentImageIndex].classList.add('active');
+            }, 100); 
+        }
+    </script>
+
+</body>
+</html>
